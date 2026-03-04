@@ -1,10 +1,3 @@
-//
-//  DiaryDetailView.swift
-//  NEWME
-//
-//  Created by Kirsch Garrix on 2026/3/3.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -13,21 +6,27 @@ struct DiaryDetailView: View {
     @State private var showingDeleteConfirm = false
 
     let entry: DiaryEntry
+    @State private var show = false
 
     var body: some View {
-        List {
-            Section("时间") {
-                Text(entry.createdAt.formatted(date: .long, time: .shortened))
+        ZStack {
+            AnimatedGradientBackground()
+
+            List {
+                Section("时间") {
+                    Text(entry.createdAt.formatted(date: .long, time: .shortened))
+                }
+                Section("状态") {
+                    Text("心情：\(entry.mood)")
+                    Text("能量：\(entry.energy)")
+                    Text("焦虑：\(entry.anxiety)")
+                }
+                Section("内容") {
+                    Text(entry.text.isEmpty ? "（空）" : entry.text)
+                        .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
+                }
             }
-            Section("状态") {
-                Text("心情：\(entry.mood)")
-                Text("能量：\(entry.energy)")
-                Text("焦虑：\(entry.anxiety)")
-            }
-            Section("内容") {
-                Text(entry.text.isEmpty ? "（空）" : entry.text)
-                    .foregroundStyle(entry.text.isEmpty ? .secondary : .primary)
-            }
+            .scrollContentBackground(.hidden)
         }
         .navigationTitle("日记详情")
         .toolbar {
@@ -39,10 +38,12 @@ struct DiaryDetailView: View {
         }
         .confirmationDialog("删除这条日记？", isPresented: $showingDeleteConfirm) {
             Button("删除", role: .destructive) {
+                Haptics.impact(.rigid)
                 modelContext.delete(entry)
             }
             Button("取消", role: .cancel) {}
         }
+        .onAppear { show = true }
+        .softAppear(show)
     }
 }
-

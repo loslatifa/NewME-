@@ -1,10 +1,3 @@
-//
-//  DecisionHelperView.swift
-//  NEWME
-//
-//  Created by Kirsch Garrix on 2026/3/3.
-//
-
 import SwiftUI
 import SwiftData
 
@@ -18,62 +11,66 @@ struct DecisionHelperView: View {
 
     @State private var result: (pick: String, reason: String)?
     @State private var showingStart5Min = false
+    @State private var show = false
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("模式") {
-                    Picker("模式", selection: $mode) {
-                        ForEach(DecisionMode.allCases) { m in
-                            Text(m.title).tag(m)
+            ZStack {
+                AnimatedGradientBackground()
+
+                Form {
+                    Section("模式") {
+                        Picker("模式", selection: $mode) {
+                            ForEach(DecisionMode.allCases) { m in
+                                Text(m.title).tag(m)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+
+                    Section("选项") {
+                        TextField("选项 A", text: $a)
+                        TextField("选项 B", text: $b)
+                        if mode == .threeChoices {
+                            TextField("选项 C", text: $c)
                         }
                     }
-                    .pickerStyle(.segmented)
-                }
 
-                Section("选项") {
-                    TextField("选项 A", text: $a)
-                    TextField("选项 B", text: $b)
-                    if mode == .threeChoices {
-                        TextField("选项 C", text: $c)
-                    }
-                }
-
-                Section {
-                    Button("帮我做决定") {
-                        decide()
-                    }
-                    .disabled(!canDecide)
-                }
-
-                if let r = result {
-                    Section("建议") {
-                        Text("就选：\(r.pick)")
-                            .font(.headline)
-                        Text(r.reason)
-                            .foregroundStyle(.secondary)
-
-                        Button("一键开始 5 分钟") {
-                            showingStart5Min = true
+                    Section {
+                        NMPrimaryButton(title: "帮我做决定", systemImage: "shuffle", isEnabled: canDecide) {
+                            decide()
                         }
                     }
+
+                    if let r = result {
+                        Section("建议") {
+                            Text("就选：\(r.pick)")
+                                .font(.headline)
+                            Text(r.reason)
+                                .foregroundStyle(.secondary)
+
+                            NMSecondaryButton(title: "一键开始 5 分钟", systemImage: "bolt.fill") {
+                                showingStart5Min = true
+                            }
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
                 }
+                .scrollContentBackground(.hidden)
             }
             .navigationTitle("选择辅助器")
             .sheet(isPresented: $showingStart5Min) {
-                NavigationStack {
-                    QuickStart5MinView()
-                }
+                NavigationStack { QuickStart5MinView() }
             }
+            .onAppear { show = true }
+            .softAppear(show)
         }
     }
 
     private var canDecide: Bool {
         let aa = a.trimmingCharacters(in: .whitespacesAndNewlines)
         let bb = b.trimmingCharacters(in: .whitespacesAndNewlines)
-        if mode == .twoChoices {
-            return !aa.isEmpty && !bb.isEmpty
-        }
+        if mode == .twoChoices { return !aa.isEmpty && !bb.isEmpty }
         let cc = c.trimmingCharacters(in: .whitespacesAndNewlines)
         return !aa.isEmpty && !bb.isEmpty && !cc.isEmpty
     }
@@ -88,14 +85,11 @@ struct DecisionHelperView: View {
         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
 
         let (pick, reason) = DecisionEngine.decide(mode: mode, options: options)
-        result = (pick, reason)
+        withAnimation(.spring(response: 0.40, dampingFraction: 0.85)) {
+            result = (pick, reason)
+        }
+        Haptics.impact(.light)
 
-        let record = DecisionRecord(
-            mode: mode,
-            options: options,
-            result: pick,
-            reason: reason
-        )
-        modelContext.insert(record)
+        modelContext.insert(DecisionRecord(mode: mode, options: options, result: pick, reason: reason))
     }
 }

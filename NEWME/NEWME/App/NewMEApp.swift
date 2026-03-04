@@ -4,6 +4,7 @@
 
 import SwiftUI
 import SwiftData
+import UIKit
 
 #if canImport(FirebaseCore)
 import FirebaseCore
@@ -29,6 +30,19 @@ struct NewMEApp: App {
     }()
 
     init() {
+        // Global appearance (subtle, modern, consistent).
+        let tabAppearance = UITabBarAppearance()
+        tabAppearance.configureWithTransparentBackground()
+        tabAppearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        UITabBar.appearance().standardAppearance = tabAppearance
+        UITabBar.appearance().scrollEdgeAppearance = tabAppearance
+
+        let navAppearance = UINavigationBarAppearance()
+        navAppearance.configureWithTransparentBackground()
+        navAppearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterial)
+        UINavigationBar.appearance().standardAppearance = navAppearance
+        UINavigationBar.appearance().scrollEdgeAppearance = navAppearance
+
         if enableFirebase {
             #if canImport(FirebaseCore)
             FirebaseApp.configure()

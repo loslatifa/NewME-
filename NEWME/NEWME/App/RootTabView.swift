@@ -13,8 +13,8 @@ struct RootTabView: View {
             DiaryListView()
                 .tabItem { Label("日记", systemImage: "book") }
 
-            TimerStartView()
-                .tabItem { Label("开始", systemImage: "timer") }
+            ScheduleView()
+                .tabItem { Label("日程", systemImage: "calendar") }
 
             DecisionHelperView()
                 .tabItem { Label("选择", systemImage: "shuffle") }
@@ -22,5 +22,8 @@ struct RootTabView: View {
             SocialHubView()
                 .tabItem { Label("陪伴", systemImage: "message") }
         }
+        .tint(.accentColor)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarBackground(.ultraThinMaterial, for: .tabBar)
     }
 }

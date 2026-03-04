@@ -1,10 +1,3 @@
-//
-//  ChatView.swift
-//  NEWME
-//
-//  Created by Kirsch Garrix on 2026/3/3.
-//
-
 import SwiftUI
 
 struct ChatView: View {
@@ -15,21 +8,30 @@ struct ChatView: View {
     ]
 
     private let service: AIChatService = LocalAIChatService()
+    @State private var show = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
+        ZStack {
+            AnimatedGradientBackground()
 
-            List(messages) { m in
-                ChatBubble(message: m)
-                    .listRowSeparator(.hidden)
+            VStack(spacing: 0) {
+                header
+
+                List(messages) { m in
+                    ChatBubble(message: m)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+
+                composer
             }
-            .listStyle(.plain)
-
-            composer
         }
         .navigationTitle("聊天")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear { show = true }
+        .softAppear(show)
     }
 
     private var header: some View {
@@ -66,12 +68,15 @@ struct ChatView: View {
         guard !text.isEmpty else { return }
         input = ""
 
+        Haptics.impact(.soft)
+
         let userMsg = ChatMessage(role: .user, text: text)
         messages.append(userMsg)
 
         do {
             let reply = try await service.send(intent: intent, messages: messages)
             messages.append(reply)
+            Haptics.impact(.light)
         } catch {
             messages.append(ChatMessage(role: .assistant, text: "我这边出了一点问题，但我还在。你可以再说一次，或者先做 2 分钟呼吸。"))
         }
@@ -92,6 +97,7 @@ private struct ChatBubble: View {
             }
         }
         .padding(.vertical, 4)
+        .transition(.opacity.combined(with: .move(edge: message.role == .assistant ? .leading : .trailing)))
     }
 
     private var bubble: some View {
